@@ -1,0 +1,30 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables (never push credentials)
+.env
+
+# Database
+*.db
+*.sqlite
+
+# Logs
+logs/
+*.log
+
+# Reports (generated at runtime)
+reports/output/
+
+# Pytest cache
+.pytest_cache/
+
+# VS Code settings
+.vscode/
+pyrightconfig.json
+
+# OS files
+.DS_Store
+Thumbs.db
