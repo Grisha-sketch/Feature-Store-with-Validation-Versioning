@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validation Report - {{ feature_set_name }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; color: #333; padding: 30px; }
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* Header */
+        .header { background: #1e2a3a; color: white; padding: 30px; border-radius: 10px; margin-bottom: 24px; }
+        .header h1 { font-size: 24px; margin-bottom: 6px; }
+        .header p { color: #a0aec0; font-size: 14px; }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 12px;
+        }
+        .status-passed { background: #c6f6d5; color: #276749; }
+        .status-failed { background: #fed7d7; color: #9b2335; }
+
+        /* Summary Cards */
+        .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); text-align: center; }
+        .card .number { font-size: 32px; font-weight: bold; color: #1e2a3a; }
+        .card .label { font-size: 13px; color: #718096; margin-top: 4px; }
+        .card.warning .number { color: #d97706; }
+        .card.danger .number { color: #e53e3e; }
+
+        /* Sections */
+        .section { background: white; border-radius: 10px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .section h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; color: #1e2a3a; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th { background: #f7fafc; padding: 10px 14px; text-align: left; font-weight: 600; color: #4a5568; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f7fafc; }
+
+        /* Tags */
+        .tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .tag-drift { background: #fed7d7; color: #9b2335; }
+        .tag-stable { background: #c6f6d5; color: #276749; }
+        .tag-warning { background: #fefcbf; color: #744210; }
+
+        /* Empty state */
+        .empty { color: #a0aec0; font-size: 14px; font-style: italic; }
+
+        /* Footer */
+        .footer { text-align: center; color: #a0aec0; font-size: 12px; margin-top: 30px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+        <h1>Validation Report — {{ feature_set_name }}</h1>
+        <p>Version {{ version }} &nbsp;·&nbsp; Generated at {{ generated_at }}</p>
+        <span class="status-badge {{ 'status-passed' if status == 'passed' else 'status-failed' }}">
+            {{ '✅ PASSED' if status == 'passed' else '❌ FAILED' }}
+        </span>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="cards">
+        <div class="card">
+            <div class="number">{{ total_records }}</div>
+            <div class="label">Total Records</div>
+        </div>
+        <div class="card {{ 'danger' if missing_value_count > 0 else '' }}">
+            <div class="number">{{ missing_value_count }}</div>
+            <div class="label">Missing Values</div>
+        </div>
+        <div class="card {{ 'warning' if outlier_count > 0 else '' }}">
+            <div class="number">{{ outlier_count }}</div>
+            <div class="label">Outliers Detected</div>
+        </div>
+        <div class="card {{ 'danger' if schema_errors|length > 0 else '' }}">
+            <div class="number">{{ schema_errors|length }}</div>
+            <div class="label">Schema Errors</div>
+        </div>
+    </div>
+
+    <!-- Missing Values -->
+    <div class="section">
+        <h2>Missing Values</h2>
+        {% if missing_values %}
+        <table>
+            <thead><tr><th>Feature</th><th>Missing Count</th></tr></thead>
+            <tbody>
+            {% for feature, count in missing_values.items() %}
+            <tr>
+                <td>{{ feature }}</td>
+                <td><span class="tag tag-warning">{{ count }} missing</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No missing values detected.</p>
+        {% endif %}
+    </div>
+
+    <!-- Outliers -->
+    <div class="section">
+        <h2>Outliers Detected</h2>
+        {% if outliers %}
+        <table>
+            <thead><tr><th>Feature</th><th>Outlier Count</th><th>Record Indices</th></tr></thead>
+            <tbody>
+            {% for feature, info in outliers.items() %}
+            <tr>
+                <td>{{ feature }}</td>
+                <td><span class="tag tag-warning">{{ info.count }}</span></td>
+                <td>{{ info.indices }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No outliers detected.</p>
+        {% endif %}
+    </div>
+
+    <!-- Schema Errors -->
+    <div class="section">
+        <h2>Schema Errors</h2>
+        {% if schema_errors %}
+        <table>
+            <thead><tr><th>Record Index</th><th>Errors</th></tr></thead>
+            <tbody>
+            {% for error in schema_errors %}
+            <tr>
+                <td>{{ error.record_index }}</td>
+                <td>
+                {% for e in error.errors %}
+                    <span class="tag tag-drift">{{ e }}</span><br>
+                {% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty">No schema errors detected.</p>
+        {% endif %}
+    </div>
+
+    <!-- Drift Detection -->
+    {% if drift_result %}
+    <div class="section">
+        <h2>Drift Detection</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Feature</th>
+                    <th>Status</th>
+                    <th>KS Statistic</th>
+                    <th>P-Value</th>
+                    <th>Baseline Mean</th>
+                    <th>Current Mean</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for feature, detail in drift_result.feature_details.items() %}
+            <tr>
+                <td>{{ feature }}</td>
+                <td>
+                    <span class="tag {{ 'tag-drift' if detail.drift_detected else 'tag-stable' }}">
+                        {{ 'Drift' if detail.drift_detected else 'Stable' }}
+                    </span>
+                </td>
+                <td>{{ detail.ks_statistic }}</td>
+                <td>{{ detail.p_value }}</td>
+                <td>{{ detail.baseline_mean }}</td>
+                <td>{{ detail.current_mean }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        Feature Store Validation Report &nbsp;·&nbsp; {{ generated_at }}
+    </div>
+
+</div>
+</body>
+</html>

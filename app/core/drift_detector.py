@@ -17,19 +17,13 @@ class DriftDetector:
     """
 
     def __init__(self, p_value_threshold: float = 0.05):
-        # If p-value is below this threshold, drift is detected
-        # 0.05 is the standard significance level used in statistics
         self.p_value_threshold = p_value_threshold
 
     def detect(
         self,
-        baseline_data: List[Dict[str, Any]],   # older version data
-        current_data: List[Dict[str, Any]]      # newer version data
+        baseline_data: List[Dict[str, Any]],
+        current_data: List[Dict[str, Any]]
     ) -> Dict:
-        """
-        Compare two versions of feature data and detect drift.
-        Returns a detailed drift report per feature.
-        """
         baseline_df = pd.DataFrame(baseline_data)
         current_df = pd.DataFrame(current_data)
 
@@ -40,7 +34,6 @@ class DriftDetector:
             "drift_detected": False
         }
 
-        # Only check numeric features
         numeric_cols = baseline_df.select_dtypes(include=[np.number]).columns
 
         for col in numeric_cols:
@@ -53,9 +46,6 @@ class DriftDetector:
             if len(baseline_col) < 2 or len(current_col) < 2:
                 continue
 
-            # ── Kolmogorov-Smirnov Test ───────────────────────────────────────
-            # Compares the distributions of two samples
-            # Low p-value = distributions are significantly different = drift
             ks_stat, p_value = stats.ks_2samp(baseline_col, current_col)
 
             feature_result = {
@@ -65,7 +55,7 @@ class DriftDetector:
                 "current_mean": round(float(current_col.mean()), 4),
                 "baseline_std": round(float(baseline_col.std()), 4),
                 "current_std": round(float(current_col.std()), 4),
-                "drift_detected": p_value < self.p_value_threshold
+                "drift_detected": bool(p_value < self.p_value_threshold)
             }
 
             results["feature_details"][col] = feature_result
