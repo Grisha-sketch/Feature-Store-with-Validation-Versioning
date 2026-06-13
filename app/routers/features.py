@@ -8,9 +8,7 @@ from app.core.versioning import version_manager
 from app.db.models import ValidationReport
 from app.schemas.feature_schemas import (
     FeatureSetCreate,
-    FeatureSetResponse,
-    FeatureRecordCreate,
-    FeatureRecordResponse
+    FeatureRecordCreate
 )
 
 router = APIRouter(prefix="/features", tags=["Features"])
@@ -103,7 +101,7 @@ def store_features(request: FeatureRecordCreate, db: Session = Depends(get_db)):
     db.refresh(record)
 
     return {
-        "message": f"Features stored successfully.",
+        "message": "Features stored successfully.",
         "feature_set_name": request.feature_set_name,
         "version": version,
         "validation_status": validation_result["status"],

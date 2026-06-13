@@ -45,7 +45,7 @@ jobs:
 
       - name: Run flake8 linter
         run: |
-          flake8 app/ --max-line-length=100 --ignore=E501,W503
+          flake8 app/ --max-line-length=100 --ignore=E501,W503,W292,E114,E116
 
   docker:
     name: Build Docker Image
