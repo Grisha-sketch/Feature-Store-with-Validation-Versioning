@@ -108,6 +108,10 @@ def test_validation_detects_outliers():
         {"age": 35.0, "income": 70000.0},
         {"age": 28.0, "income": 55000.0},
         {"age": 32.0, "income": 65000.0},
+        {"age": 28.0, "income": 55000.0},
+        {"age": 31.0, "income": 62000.0},
+        {"age": 33.0, "income": 68000.0},
+        {"age": 27.0, "income": 53000.0},
         {"age": 999.0, "income": 50000.0},  # extreme outlier in age
     ])
 

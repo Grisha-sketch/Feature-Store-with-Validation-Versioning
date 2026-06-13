@@ -5,8 +5,6 @@ from sqlalchemy.orm import sessionmaker
 from app.main import app
 from app.db.database import get_db, Base
 
-# ── Test Database Setup ───────────────────────────────────────────────────────
-# Uses SQLite in memory for testing — no PostgreSQL needed for tests
 SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test.db"
 
 engine = create_engine(
@@ -17,7 +15,6 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engin
 
 
 def override_get_db():
-    """Replace PostgreSQL with SQLite for testing."""
     db = TestingSessionLocal()
     try:
         yield db
@@ -25,25 +22,21 @@ def override_get_db():
         db.close()
 
 
-# Override the database dependency
 app.dependency_overrides[get_db] = override_get_db
-
-# Create test tables
 Base.metadata.create_all(bind=engine)
 
 client = TestClient(app)
 
 
-# ── Fixtures ──────────────────────────────────────────────────────────────────
-
 @pytest.fixture(autouse=True)
 def reset_db():
-    """Reset database before each test."""
+    """Reset database and schema registry before each test."""
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+    from app.core.schema_registry import schema_registry
+    schema_registry._schemas.clear()
+    yield
 
-
-# ── Tests ─────────────────────────────────────────────────────────────────────
 
 def test_root():
     response = client.get("/")
@@ -55,10 +48,7 @@ def test_create_feature_set():
     response = client.post("/features/create-set", json={
         "name": "test_features",
         "description": "Test feature set",
-        "schema": {
-            "age": "float",
-            "income": "float"
-        }
+        "schema": {"age": "float", "income": "float"}
     })
     assert response.status_code == 200
     assert "created successfully" in response.json()["message"]
@@ -79,14 +69,11 @@ def test_create_duplicate_feature_set():
 
 
 def test_store_features():
-    # Create feature set first
     client.post("/features/create-set", json={
         "name": "test_features",
         "description": "Test",
         "schema": {"age": "float", "income": "float"}
     })
-
-    # Store feature data
     response = client.post("/features/store", json={
         "feature_set_name": "test_features",
         "data": [
@@ -102,25 +89,19 @@ def test_store_features():
 
 
 def test_versioning_increments():
-    # Create feature set
     client.post("/features/create-set", json={
         "name": "test_features",
         "description": "Test",
         "schema": {"age": "float", "income": "float"}
     })
-
-    # First submission
     r1 = client.post("/features/store", json={
         "feature_set_name": "test_features",
         "data": [{"age": 25.0, "income": 50000.0}]
     })
-
-    # Second submission
     r2 = client.post("/features/store", json={
         "feature_set_name": "test_features",
         "data": [{"age": 30.0, "income": 60000.0}]
     })
-
     assert r1.json()["version"] == 1
     assert r2.json()["version"] == 2
 
@@ -137,7 +118,6 @@ def test_list_feature_sets():
 
 
 def test_retrieve_features():
-    # Create and store
     client.post("/features/create-set", json={
         "name": "test_features",
         "description": "Test",
@@ -147,8 +127,6 @@ def test_retrieve_features():
         "feature_set_name": "test_features",
         "data": [{"age": 25.0, "income": 50000.0}]
     })
-
-    # Retrieve version 1
     response = client.get("/features/retrieve/test_features/1")
     assert response.status_code == 200
     assert response.json()["version"] == 1
@@ -173,7 +151,6 @@ def test_list_versions():
         "feature_set_name": "test_features",
         "data": [{"age": 30.0}]
     })
-
     response = client.get("/features/versions/test_features")
     assert response.status_code == 200
     assert response.json()["versions"] == [1, 2]
